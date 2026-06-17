@@ -77,62 +77,72 @@ const TOOLS = [
   // ── 群聊消息 chat ────────────────────────────────────────────────────────────
   {
     name: "dingtalk_chat_send_message",
-    description: "以当前用户身份向群聊或个人发送消息",
+    description: "以当前用户身份向群聊或个人发送消息。发群聊用 group_id；发单聊用 user_id（userId）或 open_dingtalk_id（openDingTalkId）；三者选其一",
     inputSchema: {
       type: "object",
       properties: {
-        conversation_id: { type: "string", description: "会话 ID（群聊或单聊）" },
-        text: { type: "string", description: "消息内容" }
+        group_id: { type: "string", description: "群聊 openConversationId（发群聊时必填）" },
+        user_id: { type: "string", description: "接收人 userId（发单聊时与 open_dingtalk_id 二选一）" },
+        open_dingtalk_id: { type: "string", description: "接收人 openDingTalkId（发单聊时与 user_id 二选一）" },
+        title: { type: "string", description: "消息标题（可选，不填时自动从内容截取）" },
+        text: { type: "string", description: "消息内容，支持 Markdown" }
       },
-      required: ["conversation_id", "text"]
+      required: ["text"]
     }
   },
   {
     name: "dingtalk_chat_send_by_bot",
-    description: "以机器人身份向群聊发送消息",
+    description: "以机器人身份向群聊或单聊发送消息。发群聊用 group_id；发单聊用 users",
     inputSchema: {
       type: "object",
       properties: {
-        robot_code: { type: "string", description: "机器人 robotCode" },
-        group_id: { type: "string", description: "群聊 openConversationId" },
-        text: { type: "string", description: "消息内容" }
+        robot_code: { type: "string", description: "机器人 robotCode（必填）" },
+        group_id: { type: "string", description: "群聊 openConversationId（发群消息时必填）" },
+        users: { type: "string", description: "单聊接收者 userId 列表，逗号分隔，最多 20 个（发单聊时必填）" },
+        title: { type: "string", description: "消息标题（必填）" },
+        text: { type: "string", description: "消息内容，支持 Markdown（必填）" }
       },
-      required: ["robot_code", "group_id", "text"]
+      required: ["robot_code", "title", "text"]
     }
   },
   {
     name: "dingtalk_chat_send_by_webhook",
-    description: "通过自定义机器人 webhook 向群聊发送消息",
+    description: "通过自定义机器人 Webhook token 向群聊发送消息",
     inputSchema: {
       type: "object",
       properties: {
-        webhook_url: { type: "string", description: "Webhook URL" },
-        text: { type: "string", description: "消息内容" }
+        token: { type: "string", description: "Webhook token（access_token 的值，必填）" },
+        title: { type: "string", description: "消息标题（必填）" },
+        text: { type: "string", description: "消息内容（必填）" },
+        at_all: { type: "boolean", description: "是否 @所有人" },
+        at_users: { type: "string", description: "按 userId @ 指定人，逗号分隔" }
       },
-      required: ["webhook_url", "text"]
+      required: ["token", "title", "text"]
     }
   },
   {
     name: "dingtalk_chat_message_list",
-    description: "拉取指定会话的最近消息记录",
+    description: "拉取指定群聊的最近消息记录（仅支持群聊，单聊请用 list-direct）",
     inputSchema: {
       type: "object",
       properties: {
-        conversation_id: { type: "string", description: "会话 ID" },
-        count: { type: "number", description: "消息数量，默认 20" }
+        group_id: { type: "string", description: "群聊 openConversationId（必填）" },
+        limit: { type: "number", description: "消息数量，默认 50" }
       },
-      required: ["conversation_id"]
+      required: ["group_id"]
     }
   },
   {
     name: "dingtalk_chat_message_list_all",
-    description: "跨会话搜索用户在指定时间段内所有消息",
+    description: "按时间范围分页搜索历史消息（包含单聊和群聊）",
     inputSchema: {
       type: "object",
       properties: {
-        start_time: { type: "string", description: "起始时间（ISO 8601）" },
-        end_time: { type: "string", description: "结束时间（ISO 8601）" }
-      }
+        start: { type: "string", description: "起始时间，格式 yyyy-MM-dd HH:mm:ss（必填）" },
+        end: { type: "string", description: "结束时间，格式 yyyy-MM-dd HH:mm:ss（必填）" },
+        limit: { type: "number", description: "每页返回数量，默认 50" }
+      },
+      required: ["start", "end"]
     }
   },
   {
@@ -141,20 +151,27 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        keyword: { type: "string", description: "搜索关键词" },
-        conversation_id: { type: "string", description: "限定会话（可选）" }
+        query: { type: "string", description: "搜索关键词（必填）" },
+        group_id: { type: "string", description: "限定群聊 openConversationId（可选）" },
+        start: { type: "string", description: "开始时间，ISO-8601（必填）" },
+        end: { type: "string", description: "结束时间，ISO-8601（必填）" },
+        limit: { type: "number", description: "返回数量，默认 100" }
       },
-      required: ["keyword"]
+      required: ["query", "start", "end"]
     }
   },
   {
     name: "dingtalk_chat_message_list_mentions",
-    description: "获取当前用户被@的消息列表",
+    description: "获取当前用户被 @ 的消息列表",
     inputSchema: {
       type: "object",
       properties: {
-        count: { type: "number", description: "消息数量" }
-      }
+        start: { type: "string", description: "开始时间，ISO-8601（必填）" },
+        end: { type: "string", description: "结束时间，ISO-8601（必填）" },
+        group_id: { type: "string", description: "限定群聊（可选）" },
+        limit: { type: "number", description: "返回数量，默认 50" }
+      },
+      required: ["start", "end"]
     }
   },
   {
@@ -168,10 +185,10 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "群名称" },
-        user_ids: { type: "string", description: "逗号分隔的成员 userId" }
+        name: { type: "string", description: "群名称（必填）" },
+        users: { type: "string", description: "成员 userId 列表，逗号分隔（必填）" }
       },
-      required: ["name", "user_ids"]
+      required: ["name", "users"]
     }
   },
   {
@@ -180,9 +197,9 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        conversation_id: { type: "string", description: "群聊 openConversationId" }
+        id: { type: "string", description: "群 openConversationId（必填）" }
       },
-      required: ["conversation_id"]
+      required: ["id"]
     }
   },
   {
@@ -191,10 +208,10 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        conversation_id: { type: "string", description: "群聊 openConversationId" },
-        user_ids: { type: "string", description: "逗号分隔的 userId" }
+        id: { type: "string", description: "群 openConversationId（必填）" },
+        users: { type: "string", description: "要添加的 userId 列表，逗号分隔（必填）" }
       },
-      required: ["conversation_id", "user_ids"]
+      required: ["id", "users"]
     }
   },
   {
@@ -203,8 +220,9 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        keyword: { type: "string", description: "群名称关键词" }
-      }
+        query: { type: "string", description: "群名称关键词（必填）" }
+      },
+      required: ["query"]
     }
   },
   // ── 日历 calendar ────────────────────────────────────────────────────────────
@@ -452,15 +470,16 @@ const TOOLS = [
   // ── DING 消息 ding ────────────────────────────────────────────────────────────
   {
     name: "dingtalk_ding_message_send",
-    description: "发送 DING 消息（高优先级通知，支持短信/电话/应用内）",
+    description: "发送 DING 消息（高优先级通知，支持应用内/短信/电话）",
     inputSchema: {
       type: "object",
       properties: {
-        receiver_ids: { type: "string", description: "接收者 userId，逗号分隔" },
-        text: { type: "string", description: "消息内容" },
-        remind_type: { type: "number", description: "提醒方式：1=应用内，2=短信，4=电话" }
+        users: { type: "string", description: "接收者 userId 列表，逗号分隔（必填）" },
+        content: { type: "string", description: "消息内容（必填）" },
+        type: { type: "string", description: "提醒方式：1=应用内，2=短信，4=电话（默认 1）" },
+        robot_code: { type: "string", description: "使用的机器人 robotCode（可选）" }
       },
-      required: ["receiver_ids", "text"]
+      required: ["users", "content"]
     }
   },
   // ── 日志 report ───────────────────────────────────────────────────────────────
@@ -972,70 +991,83 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await run(["contact", "dept", "list-members", "--dept-id", args.dept_id, "--yes"]);
 
       // ── 群聊 ───────────────────────────────────────────────────────────────
-      case "dingtalk_chat_send_message":
-        return await run(["chat", "message", "send",
-          "--conversation-id", args.conversation_id, "--text", args.text, "--yes"]);
+      case "dingtalk_chat_send_message": {
+        const { group_id, user_id, open_dingtalk_id, title, text } = args;
+        if (!group_id && !user_id && !open_dingtalk_id)
+          return err("需要提供 group_id、user_id 或 open_dingtalk_id 之一");
+        const cmd = ["chat", "message", "send", "--text", text, "--yes"];
+        if (group_id) cmd.push("--group", group_id);
+        else if (user_id) cmd.push("--user", user_id);
+        else cmd.push("--open-dingtalk-id", open_dingtalk_id);
+        if (title) cmd.push("--title", title);
+        return await run(cmd);
+      }
 
-      case "dingtalk_chat_send_by_bot":
-        return await run(["chat", "message", "send-by-bot",
-          "--robot-code", args.robot_code, "--open-conversation-id", args.group_id,
-          "--text", args.text, "--yes"]);
+      case "dingtalk_chat_send_by_bot": {
+        const { robot_code, group_id, users, title, text } = args;
+        if (!group_id && !users)
+          return err("需要提供 group_id（群聊）或 users（单聊）之一");
+        const cmd = ["chat", "message", "send-by-bot",
+          "--robot-code", robot_code, "--title", title, "--text", text, "--yes"];
+        if (group_id) cmd.push("--group", group_id);
+        else cmd.push("--users", users);
+        return await run(cmd);
+      }
 
-      case "dingtalk_chat_send_by_webhook":
-        return await run(["chat", "message", "send-by-webhook",
-          "--webhook", args.webhook_url, "--text", args.text, "--yes"]);
+      case "dingtalk_chat_send_by_webhook": {
+        const { token, title, text, at_all, at_users } = args;
+        const cmd = ["chat", "message", "send-by-webhook",
+          "--token", token, "--title", title, "--text", text, "--yes"];
+        if (at_all) cmd.push("--at-all");
+        if (at_users) cmd.push("--at-users", at_users);
+        return await run(cmd);
+      }
 
       case "dingtalk_chat_message_list": {
-        const cmd = ["chat", "message", "list",
-          "--conversation-id", args.conversation_id, "--yes"];
-        if (args.count) cmd.push("--count", String(args.count));
+        const cmd = ["chat", "message", "list", "--group", args.group_id, "--yes"];
+        if (args.limit) cmd.push("--limit", String(args.limit));
         return await run(cmd);
       }
 
       case "dingtalk_chat_message_list_all": {
-        const cmd = ["chat", "message", "list-all", "--yes"];
-        if (args.start_time) cmd.push("--start-time", args.start_time);
-        if (args.end_time) cmd.push("--end-time", args.end_time);
+        const cmd = ["chat", "message", "list-all",
+          "--start", args.start, "--end", args.end, "--yes"];
+        if (args.limit) cmd.push("--limit", String(args.limit));
         return await run(cmd);
       }
 
       case "dingtalk_chat_message_search": {
-        const cmd = ["chat", "message", "search", "--keyword", args.keyword, "--yes"];
-        if (args.conversation_id) cmd.push("--conversation-id", args.conversation_id);
+        const cmd = ["chat", "message", "search",
+          "--query", args.query, "--start", args.start, "--end", args.end, "--yes"];
+        if (args.group_id) cmd.push("--group", args.group_id);
+        if (args.limit) cmd.push("--limit", String(args.limit));
         return await run(cmd);
       }
 
       case "dingtalk_chat_message_list_mentions": {
-        const cmd = ["chat", "message", "list-mentions", "--yes"];
-        if (args.count) cmd.push("--count", String(args.count));
+        const cmd = ["chat", "message", "list-mentions",
+          "--start", args.start, "--end", args.end, "--yes"];
+        if (args.group_id) cmd.push("--group", args.group_id);
+        if (args.limit) cmd.push("--limit", String(args.limit));
         return await run(cmd);
       }
 
       case "dingtalk_chat_message_list_unread":
         return await run(["chat", "message", "list-unread-conversations", "--yes"]);
 
-      case "dingtalk_chat_group_create": {
-        const cmd = ["chat", "group", "create", "--name", args.name, "--yes"];
-        for (const id of args.user_ids.split(",")) cmd.push("--user-id", id.trim());
-        return await run(cmd);
-      }
+      case "dingtalk_chat_group_create":
+        return await run(["chat", "group", "create",
+          "--name", args.name, "--users", args.users, "--yes"]);
 
       case "dingtalk_chat_group_members":
-        return await run(["chat", "group", "members",
-          "--open-conversation-id", args.conversation_id, "--yes"]);
+        return await run(["chat", "group", "members", "list", "--id", args.id, "--yes"]);
 
-      case "dingtalk_chat_group_members_add": {
-        const cmd = ["chat", "group", "members", "add",
-          "--open-conversation-id", args.conversation_id, "--yes"];
-        for (const id of args.user_ids.split(",")) cmd.push("--user-id", id.trim());
-        return await run(cmd);
-      }
+      case "dingtalk_chat_group_members_add":
+        return await run(["chat", "group", "members", "add",
+          "--id", args.id, "--users", args.users, "--yes"]);
 
-      case "dingtalk_chat_search": {
-        const cmd = ["chat", "search", "--yes"];
-        if (args.keyword) cmd.push("--keyword", args.keyword);
-        return await run(cmd);
-      }
+      case "dingtalk_chat_search":
+        return await run(["chat", "search", "--query", args.query, "--yes"]);
 
       // ── 日历 ───────────────────────────────────────────────────────────────
       case "dingtalk_calendar_event_list": {
@@ -1168,9 +1200,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       // ── DING ───────────────────────────────────────────────────────────────
       case "dingtalk_ding_message_send": {
-        const cmd = ["ding", "message", "send", "--text", args.text, "--yes"];
-        for (const id of args.receiver_ids.split(",")) cmd.push("--receiver-id", id.trim());
-        if (args.remind_type) cmd.push("--remind-type", String(args.remind_type));
+        const cmd = ["ding", "message", "send",
+          "--users", args.users, "--content", args.content, "--yes"];
+        if (args.type) cmd.push("--type", String(args.type));
+        if (args.robot_code) cmd.push("--robot-code", args.robot_code);
         return await run(cmd);
       }
 
