@@ -1,0 +1,26 @@
+{
+  "name": "dws-cli-mcp",
+  "version": "1.0.0",
+  "description": "MCP Server for DingTalk Workspace CLI (dws) — exposes dws commands as MCP tools for AI agents",
+  "type": "module",
+  "main": "server-dws-cli-mcp.mjs",
+  "bin": {
+    "dws-cli-mcp": "./server-dws-cli-mcp.mjs"
+  },
+  "scripts": {
+    "start": "node server-dws-cli-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "dingtalk",
+    "dws",
+    "ai-agent"
+  ],
+  "license": "Apache-2.0"
+}
