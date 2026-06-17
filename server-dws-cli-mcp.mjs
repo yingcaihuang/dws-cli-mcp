@@ -1072,20 +1072,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // ── 日历 ───────────────────────────────────────────────────────────────
       case "dingtalk_calendar_event_list": {
         const cmd = ["calendar", "event", "list", "--yes"];
-        if (args.start_time) cmd.push("--start-time", args.start_time);
-        if (args.end_time) cmd.push("--end-time", args.end_time);
+        if (args.start_time) cmd.push("--start", args.start_time);
+        if (args.end_time) cmd.push("--end", args.end_time);
         return await run(cmd);
       }
 
       case "dingtalk_calendar_event_create": {
         const cmd = ["calendar", "event", "create",
-          "--summary", args.summary,
-          "--start-time", args.start_time,
-          "--end-time", args.end_time, "--yes"];
-        if (args.description) cmd.push("--description", args.description);
-        if (args.attendees) {
-          for (const id of args.attendees.split(",")) cmd.push("--attendee", id.trim());
-        }
+          "--title", args.summary,
+          "--start", args.start_time,
+          "--end", args.end_time, "--yes"];
+        if (args.description) cmd.push("--desc", args.description);
+        if (args.attendees) cmd.push("--attendees", args.attendees);
         return await run(cmd);
       }
 
@@ -1094,10 +1092,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case "dingtalk_calendar_event_update": {
         const cmd = ["calendar", "event", "update", "--event-id", args.event_id, "--yes"];
-        if (args.summary) cmd.push("--summary", args.summary);
-        if (args.start_time) cmd.push("--start-time", args.start_time);
-        if (args.end_time) cmd.push("--end-time", args.end_time);
-        if (args.description) cmd.push("--description", args.description);
+        if (args.summary) cmd.push("--title", args.summary);
+        if (args.start_time) cmd.push("--start", args.start_time);
+        if (args.end_time) cmd.push("--end", args.end_time);
+        if (args.description) cmd.push("--desc", args.description);
         return await run(cmd);
       }
 
@@ -1106,17 +1104,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case "dingtalk_calendar_busy_search": {
         const cmd = ["calendar", "busy", "search",
-          "--start-time", args.start_time, "--end-time", args.end_time, "--yes"];
-        for (const id of args.user_ids.split(",")) cmd.push("--user-id", id.trim());
+          "--start", args.start_time, "--end", args.end_time,
+          "--users", args.user_ids, "--yes"];
         return await run(cmd);
       }
 
       case "dingtalk_calendar_event_suggest": {
         const cmd = ["calendar", "event", "suggest",
-          "--duration", String(args.duration_minutes), "--yes"];
-        for (const id of args.attendees.split(",")) cmd.push("--attendee", id.trim());
-        if (args.start_time) cmd.push("--start-time", args.start_time);
-        if (args.end_time) cmd.push("--end-time", args.end_time);
+          "--duration", String(args.duration_minutes),
+          "--users", args.attendees, "--yes"];
+        if (args.start_time) cmd.push("--start", args.start_time);
+        if (args.end_time) cmd.push("--end", args.end_time);
         return await run(cmd);
       }
 
